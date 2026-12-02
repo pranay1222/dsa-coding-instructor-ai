@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Mentor AI — DSA &amp; Coding Instructor</title>
+    <link rel="stylesheet" href="DSA.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="sidebar-menu">
+        <div class="heading">
+            <div class="logo-icon">
+                <i class="fas fa-robot"></i>
+            </div>
+            <div class="logo-text">Code Mentor AI</div>
+        </div>
+        <div class="menu">
+            <div class="menu-item active" data-view="dashboard">
+                <i class="fas fa-home"></i>
+                <span class="menu-text">Dashboard</span>
+            </div>
+            <div class="menu-item" data-view="history">
+                <i class="fas fa-history"></i>
+                <span class="menu-text">History</span>
+            </div>
+            <div class="menu-item" data-view="topics">
+                <i class="fas fa-book"></i>
+                <span class="menu-text">DSA Topics</span>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <p>Code Mentor AI v2.0</p>
+            <p>Powered by Gemini API</p>
+        </div>
+    </div>
+
+    <div class="main-menu">
+        <div class="header">
+            <h1>Coding Instructor AI</h1>
+            <div class="user-controls">
+                <button class="btn" id="themeToggleBtn" type="button">
+                    <i class="fas fa-moon" id="themeIcon"></i>
+                    <span id="themeText">Light Mode</span>
+                </button>
+                <a class="btn" href="https://github.com/pranay1222" target="_blank" rel="noopener noreferrer">
+                    <i class="fab fa-github"></i>
+                    <span>GitHub</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Dashboard View -->
+        <div class="view-section active" id="view-dashboard">
+            <div class="dashboard">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-chart-bar" style="color: var(--primary);"></i> Session Overview</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="stat">
+                            <div class="stat-card">
+                                <i class="fas fa-code-branch fa-2x" style="color: var(--primary);"></i>
+                                <div class="stat_value" id="questionsCount">0</div>
+                                <div class="stat-label">Questions Asked</div>
+                            </div>
+                            <div class="stat-card">
+                                <i class="fas fa-layer-group fa-2x" style="color: var(--secondary);"></i>
+                                <div class="stat_value">10+</div>
+                                <div class="stat-label">DSA &amp; Core Topics</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-fire" style="color: var(--warning);"></i> Popular Topics</h2>
+                    </div>
+                    <div class="card-body">
+                        <ul class="topic-list">
+                            <li>
+                                <button type="button" class="topic-btn" data-prompt="Explain Binary Search and analyze its time and space complexity with a Java example.">
+                                    <i class="fas fa-chevron-right"></i> Binary Search &amp; Complexity
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="topic-btn" data-prompt="How does Kahn's Topological Sort algorithm work on a Directed Acyclic Graph (DAG)?">
+                                    <i class="fas fa-chevron-right"></i> Kahn's Topological Sort (DAG)
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="topic-btn" data-prompt="Explain Recursion vs Dynamic Programming using the Fibonacci problem as an example.">
+                                    <i class="fas fa-chevron-right"></i> Recursion vs Dynamic Programming
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="topic-btn" data-prompt="How does a HashMap work internally and handle hash collisions?">
+                                    <i class="fas fa-chevron-right"></i> HashMap &amp; Collision Handling
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="topic-btn" data-prompt="Explain JavaScript Closures and Promises with short code examples.">
+                                    <i class="fas fa-chevron-right"></i> JavaScript Closures &amp; Promises
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Card for asking coding questions -->
+                <div class="card input-section">
+                    <div class="card-header">
+                        <h2><i class="fas fa-question-circle" style="color: var(--secondary);"></i> Ask a Coding Question</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="instruction">
+                            <i class="fas fa-info-circle"></i>
+                            <div>
+                                <p><strong>How to use:</strong> Ask any Data Structures, Algorithms, or programming question in Java, JavaScript, Python, or C++.</p>
+                                <p>Press <strong>Enter</strong> to ask (or <strong>Shift + Enter</strong> for a new line). Non-coding questions are politely redirected.</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="questionInput">
+                                <i class="fas fa-terminal"></i>
+                                Your Coding Question
+                            </label>
+                            <textarea id="questionInput" placeholder="e.g., Explain BFS vs DFS with time complexity, How to detect a cycle in a linked list, What are closures in JavaScript?"></textarea>
+                        </div>
+
+                        <button id="askButton" type="button">
+                            <i class="fas fa-paper-plane"></i>
+                            Ask Coding Instructor
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Card for output response -->
+                <div class="card output-section">
+                    <div class="card-header">
+                        <h2><i class="fas fa-graduation-cap" style="color: var(--success);"></i> Instructor's Response</h2>
+                        <button type="button" class="btn btn-sm" id="copyResponseBtn" title="Copy response">
+                            <i class="fas fa-copy"></i>
+                            <span>Copy</span>
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="loading-indicator" id="loadingIndicator">
+                            <div class="spinner"></div>
+                            <p>Analyzing your question and preparing the best explanation...</p>
+                        </div>
+
+                        <div class="output-container">
+                            <div id="outputArea">
+                                <p>Welcome to <strong>Code Mentor AI</strong>! I'm here to help you with Data Structures, Algorithms, and programming questions.</p>
+                                <p>Ask me about:</p>
+                                <ul>
+                                    <li>Data Structures (Arrays, Linked Lists, Trees, Graphs, HashMaps)</li>
+                                    <li>Algorithms &amp; Complexity (Sorting, Binary Search, DFS/BFS, Dynamic Programming)</li>
+                                    <li>Language concepts (Java OOP/Multithreading, JavaScript Closures, Async/Await)</li>
+                                    <li>Code debugging &amp; cleaner approaches</li>
+                                </ul>
+                                <p>Try clicking a topic above or asking: <code>"Explain how binary search works in Java"</code></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History View -->
+        <div class="view-section" id="view-history">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-history" style="color: var(--primary);"></i> Saved Question History</h2>
+                    <button type="button" class="btn btn-sm" id="clearHistoryBtn">
+                        <i class="fas fa-trash"></i>
+                        <span>Clear History</span>
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="historyList" class="history-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DSA Topics Quick Reference View -->
+        <div class="view-section" id="view-topics">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-book" style="color: var(--secondary);"></i> Core DSA Study Topics</h2>
+                </div>
+                <div class="card-body">
+                    <p style="color: var(--text-secondary); margin-bottom: 20px;">Click any topic below to ask Code Mentor AI for an explanation, complexity analysis, and example code:</p>
+                    <div class="topics-grid">
+                        <button type="button" class="topic-card-btn topic-btn" data-prompt="Explain Arrays vs Linked Lists with time complexity comparison for insert, delete, and search.">
+                            <h3>Arrays &amp; Linked Lists</h3>
+                            <p>Two pointers, sliding window, cycle detection</p>
+                        </button>
+                        <button type="button" class="topic-card-btn topic-btn" data-prompt="Explain Stacks and Queues and how to implement a Queue using two Stacks.">
+                            <h3>Stacks &amp; Queues</h3>
+                            <p>Monotonic stack, BFS queues, LIFO/FIFO</p>
+                        </button>
+                        <button type="button" class="topic-card-btn topic-btn" data-prompt="Compare Binary Search Trees and Hash Tables with average and worst-case time complexity.">
+                            <h3>Trees &amp; HashMaps</h3>
+                            <p>Traversals, BST properties, collision resolution</p>
+                        </button>
+                        <button type="button" class="topic-card-btn topic-btn" data-prompt="Explain BFS, DFS, and cycle detection in a Directed Acyclic Graph (DAG).">
+                            <h3>Graphs &amp; DAGs</h3>
+                            <p>DFS, BFS, Kahn's algorithm, shortest paths</p>
+                        </button>
+                        <button type="button" class="topic-card-btn topic-btn" data-prompt="Explain Memoization vs Tabulation in Dynamic Programming with the Climbing Stairs problem.">
+                            <h3>Dynamic Programming</h3>
+                            <p>Memoization, tabulation, 0/1 Knapsack, LCS</p>
+                        </button>
+                        <button type="button" class="topic-card-btn topic-btn" data-prompt="Compare Merge Sort and Quick Sort including time complexity, space complexity, and stability.">
+                            <h3>Sorting &amp; Searching</h3>
+                            <p>Binary search, Merge Sort, Quick Sort</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="DSA.js"></script>
+</body>
+</html>
