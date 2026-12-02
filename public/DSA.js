@@ -38,11 +38,16 @@ function formatInlineMarkdown(text) {
 
     html = html.replace(/\$([^$]+)\$/g, (_m, expr) => {
         const cleaned = expr
+            .replace(/\\(?:to|rightarrow)\b/g, '→')
+            .replace(/\\leftarrow\b/g, '←')
             .replace(/\\log\b/g, 'log')
-            .replace(/\\approx/g, '≈')
-            .replace(/\\times/g, '×')
+            .replace(/\\approx\b/g, '≈')
+            .replace(/\\times\b/g, '×')
             .replace(/\\le\b/g, '≤')
-            .replace(/\\ge\b/g, '≥');
+            .replace(/\\ge\b/g, '≥')
+            .replace(/\\neq\b/g, '≠')
+            .replace(/\\in\b/g, '∈')
+            .replace(/\\infty\b/g, '∞');
         return `<code>${cleaned}</code>`;
     });
 
@@ -101,6 +106,10 @@ function renderMarkdown(markdownText) {
         if (/^---+$/.test(line)) {
             closeList();
             htmlParts.push('<hr>');
+        } else if (line.startsWith('##### ') || line.startsWith('#### ')) {
+            closeList();
+            const headingText = line.replace(/^#{4,5}\s+/, '');
+            htmlParts.push(`<h4>${formatInlineMarkdown(headingText)}</h4>`);
         } else if (line.startsWith('### ')) {
             closeList();
             htmlParts.push(`<h4>${formatInlineMarkdown(line.slice(4))}</h4>`);
@@ -118,12 +127,14 @@ function renderMarkdown(markdownText) {
             }
             htmlParts.push(`<li>${formatInlineMarkdown(line.slice(2))}</li>`);
         } else if (/^\d+\.\s+/.test(line)) {
+            const numMatch = line.match(/^(\d+)\.\s+(.*)$/);
+            const startNum = Number(numMatch[1]);
             if (listTag !== 'ol') {
                 closeList();
-                htmlParts.push('<ol>');
+                htmlParts.push(startNum > 1 ? `<ol start="${startNum}">` : '<ol>');
                 listTag = 'ol';
             }
-            htmlParts.push(`<li>${formatInlineMarkdown(line.replace(/^\d+\.\s+/, ''))}</li>`);
+            htmlParts.push(`<li>${formatInlineMarkdown(numMatch[2])}</li>`);
         } else {
             closeList();
             htmlParts.push(`<p>${formatInlineMarkdown(line)}</p>`);
