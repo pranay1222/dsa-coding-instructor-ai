@@ -1,16 +1,16 @@
-# Code Mentor AI — DSA & Coding Instructor
+# algo/desk — DSA & Coding Scratchpad
 
-An interactive AI-powered Data Structures, Algorithms, and coding assistant built with **Node.js**, **Express.js**, and the **Google Gemini API**.
+A tactile split-workbench AI study tool for Data Structures, Algorithms, and software engineering concepts powered by **Node.js**, **Express.js**, and the **Google Gemini API**.
 
 ## Features
-- Secure backend proxy (`/api/ask`) keeping the `GEMINI_API_KEY` out of frontend JavaScript
-- Domain-focused system instruction for DSA concepts, time/space complexity, and code examples
-- Safe markdown and fenced code-block rendering (preserves generics like `vector<int>` and `List<Node>`)
-- Clickable Popular Topics, Core DSA Study Topics, Copy Response button, Dark/Light theme toggle, and `localStorage` question history
+- **Secure Backend Proxy (`/api/ask`):** Keeps `GEMINI_API_KEY` server-side via environment variables (`.env`), never exposed in browser code.
+- **Language & Format Controls:** Switch output language (`Auto`, `Java`, `C++`, `Python`, `JavaScript`) and format (`Full Notes`, `Dry Run`, `Quick Ref`).
+- **Tactile Split Workbench:** Question composer + starter problems on the left, scrollable notebook output with dark terminal code cards and per-block copy buttons on the right.
+- **Paper / Ink Theme Toggle & Local Archive:** Switch between warm drafting paper and dark ink mode; every session is saved automatically in `localStorage`.
 
 ## Tech Stack
 - **Backend:** Node.js, Express.js, dotenv
-- **Frontend:** HTML5, CSS3, Vanilla JavaScript
+- **Frontend:** HTML5, CSS3 (Graph-paper split grid), Vanilla JavaScript
 - **AI Model:** Google Gemini API (`gemini-2.5-flash`)
 
 ## Local Setup
@@ -18,7 +18,7 @@ An interactive AI-powered Data Structures, Algorithms, and coding assistant buil
    ```bash
    npm install
    ```
-2. Create a `.env` file based on `.env.example`:
+2. Create a `.env` file from `.env.example`:
    ```env
    GEMINI_API_KEY=your_actual_gemini_api_key
    PORT=3000

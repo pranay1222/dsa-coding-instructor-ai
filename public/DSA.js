@@ -2,17 +2,19 @@ const questionInput = document.getElementById('questionInput');
 const askButton = document.getElementById('askButton');
 const loadingIndicator = document.getElementById('loadingIndicator');
 const outputArea = document.getElementById('outputArea');
-const questionsCountEl = document.getElementById('questionsCount');
+const savedCountEl = document.getElementById('savedCount');
 const copyResponseBtn = document.getElementById('copyResponseBtn');
 const themeToggleBtn = document.getElementById('themeToggleBtn');
-const themeIcon = document.getElementById('themeIcon');
 const themeText = document.getElementById('themeText');
 const historyListEl = document.getElementById('historyList');
 const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+const activeBadgesEl = document.getElementById('activeBadges');
 
-const HISTORY_KEY = 'code_mentor_history_v1';
-const THEME_KEY = 'code_mentor_theme_v1';
+const HISTORY_KEY = 'algo_desk_history_v1';
+const THEME_KEY = 'algo_desk_theme_v1';
 
+let selectedLang = 'Auto';
+let selectedMode = 'explain';
 let lastRawAnswer = '';
 
 function escapeHtml(str) {
@@ -26,14 +28,14 @@ function escapeHtml(str) {
 
 function formatInlineMarkdown(text) {
     let html = escapeHtml(text);
-    // Format code spans first while protecting their contents from bold/italic transforms
     const inlineCodes = [];
+
     html = html.replace(/`([^`]+)`/g, (_m, code) => {
         const idx = inlineCodes.length;
         inlineCodes.push(`<code>${code}</code>`);
         return `@@INLINE_CODE_${idx}@@`;
     });
-    // Clean simple inline math like $O(\log N)$ or $O(1)$ into readable code spans
+
     html = html.replace(/\$([^$]+)\$/g, (_m, expr) => {
         const cleaned = expr
             .replace(/\\log\b/g, 'log')
@@ -43,6 +45,7 @@ function formatInlineMarkdown(text) {
             .replace(/\\ge\b/g, '≥');
         return `<code>${cleaned}</code>`;
     });
+
     html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
     html = html.replace(/@@INLINE_CODE_(\d+)@@/g, (_m, idx) => inlineCodes[Number(idx)]);
@@ -53,10 +56,19 @@ function renderMarkdown(markdownText) {
     const codeBlocks = [];
     const placeholderPrefix = '@@CODE_BLOCK_';
 
-    // Extract triple-backtick code blocks first so inner HTML/symbols stay safe
-    const stripped = markdownText.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_match, _lang, code) => {
+    const stripped = markdownText.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_match, lang, code) => {
         const index = codeBlocks.length;
-        codeBlocks.push(`<pre><code>${escapeHtml(code.trim())}</code></pre>`);
+        const label = escapeHtml(lang || 'code');
+        const trimmed = code.trim();
+        codeBlocks.push(
+            `<div class="code-card" data-code-idx="${index}">` +
+                `<div class="code-card-head">` +
+                    `<span>${label}</span>` +
+                    `<button type="button" class="code-copy-btn">Copy</button>` +
+                `</div>` +
+                `<pre><code>${escapeHtml(trimmed)}</code></pre>` +
+            `</div>`
+        );
         return `\n${placeholderPrefix}${index}@@\n`;
     });
 
@@ -122,6 +134,33 @@ function renderMarkdown(markdownText) {
     return htmlParts.join('');
 }
 
+function attachCodeCopyListeners() {
+    outputArea.querySelectorAll('.code-copy-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const codeEl = btn.closest('.code-card')?.querySelector('pre code');
+            if (!codeEl) return;
+            try {
+                await navigator.clipboard.writeText(codeEl.textContent);
+                btn.textContent = 'Copied';
+                setTimeout(() => { btn.textContent = 'Copy'; }, 1400);
+            } catch {
+                // Ignore clipboard errors
+            }
+        });
+    });
+}
+
+function renderAnswer(answer, lang, mode) {
+    lastRawAnswer = answer;
+    outputArea.innerHTML = renderMarkdown(answer);
+    attachCodeCopyListeners();
+
+    const modeLabels = { explain: 'Full Notes', 'dry-run': 'Dry Run', concise: 'Quick Ref' };
+    activeBadgesEl.innerHTML =
+        `<span class="meta-badge">${escapeHtml(lang || 'Auto')}</span>` +
+        `<span class="meta-badge">${escapeHtml(modeLabels[mode] || 'Notes')}</span>`;
+}
+
 function getHistory() {
     try {
         return JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
@@ -130,56 +169,64 @@ function getHistory() {
     }
 }
 
-function saveToHistory(question, answer) {
+function saveToHistory(question, answer, language, mode) {
     const history = getHistory();
     history.unshift({
         question,
         answer,
+        language,
+        mode,
         timestamp: new Date().toLocaleString()
     });
-    const trimmed = history.slice(0, 20);
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
-    updateStatsAndHistory();
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 25)));
+    updateHistoryUI();
 }
 
-function updateStatsAndHistory() {
+function updateHistoryUI() {
     const history = getHistory();
-    questionsCountEl.textContent = history.length;
+    savedCountEl.textContent = history.length;
 
     if (!history.length) {
-        historyListEl.innerHTML = '<div class="empty-history">No questions asked yet. Ask a DSA or coding question from the Dashboard!</div>';
+        historyListEl.innerHTML = '<div class="empty-history">No saved notes yet. Ask a DSA or coding question in the Workbench to save your study trail here.</div>';
         return;
     }
 
     historyListEl.innerHTML = '';
     history.forEach((entry) => {
-        const item = document.createElement('div');
-        item.className = 'history-item';
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'history-card';
 
         const title = document.createElement('h4');
         title.textContent = entry.question;
 
-        const time = document.createElement('span');
-        time.textContent = entry.timestamp;
+        const meta = document.createElement('div');
+        meta.className = 'history-meta';
 
-        item.appendChild(title);
-        item.appendChild(time);
+        const tagSpan = document.createElement('span');
+        tagSpan.textContent = `${entry.language || 'Auto'} · ${entry.mode || 'explain'}`;
 
-        item.addEventListener('click', () => {
+        const timeSpan = document.createElement('span');
+        timeSpan.textContent = entry.timestamp;
+
+        meta.appendChild(tagSpan);
+        meta.appendChild(timeSpan);
+        card.appendChild(title);
+        card.appendChild(meta);
+
+        card.addEventListener('click', () => {
             questionInput.value = entry.question;
-            lastRawAnswer = entry.answer;
-            outputArea.innerHTML = renderMarkdown(entry.answer);
-            switchView('dashboard');
-            outputArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            renderAnswer(entry.answer, entry.language, entry.mode);
+            switchView('workbench');
         });
 
-        historyListEl.appendChild(item);
+        historyListEl.appendChild(card);
     });
 }
 
 function switchView(viewName) {
-    document.querySelectorAll('.menu-item').forEach((item) => {
-        item.classList.toggle('active', item.getAttribute('data-view') === viewName);
+    document.querySelectorAll('.nav-tab').forEach((tab) => {
+        tab.classList.toggle('active', tab.getAttribute('data-view') === viewName);
     });
     document.querySelectorAll('.view-section').forEach((section) => {
         section.classList.toggle('active', section.id === `view-${viewName}`);
@@ -188,13 +235,11 @@ function switchView(viewName) {
 
 async function askQuestion() {
     const question = questionInput.value.trim();
-
     if (!question) {
-        outputArea.innerHTML = '<div class="error-message"><i class="fas fa-exclamation-circle"></i> Please enter a coding or DSA question first!</div>';
+        outputArea.innerHTML = '<div class="error-banner">Please enter a DSA or coding question on the left first.</div>';
         return;
     }
 
-    outputArea.innerHTML = '';
     loadingIndicator.style.display = 'block';
     askButton.disabled = true;
 
@@ -202,20 +247,22 @@ async function askQuestion() {
         const response = await fetch('/api/ask', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ question })
+            body: JSON.stringify({
+                question,
+                language: selectedLang,
+                mode: selectedMode
+            })
         });
 
         const data = await response.json();
-
         if (!response.ok) {
             throw new Error(data.error || `Request failed with status ${response.status}`);
         }
 
-        lastRawAnswer = data.answer;
-        outputArea.innerHTML = renderMarkdown(data.answer);
-        saveToHistory(question, data.answer);
+        renderAnswer(data.answer, selectedLang, selectedMode);
+        saveToHistory(question, data.answer, selectedLang, selectedMode);
     } catch (error) {
-        outputArea.innerHTML = `<div class="error-message"><i class="fas fa-exclamation-circle"></i> ${escapeHtml(error.message)}</div>`;
+        outputArea.innerHTML = `<div class="error-banner">${escapeHtml(error.message)}</div>`;
     } finally {
         loadingIndicator.style.display = 'none';
         askButton.disabled = false;
@@ -227,58 +274,70 @@ askButton.addEventListener('click', askQuestion);
 questionInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault();
-        askButton.click();
+        askQuestion();
     }
 });
 
-document.querySelectorAll('.menu-item').forEach((item) => {
-    item.addEventListener('click', () => {
-        const view = item.getAttribute('data-view');
+document.querySelectorAll('#langGroup .chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+        document.querySelectorAll('#langGroup .chip').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        selectedLang = chip.getAttribute('data-lang') || 'Auto';
+    });
+});
+
+document.querySelectorAll('#modeGroup .chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+        document.querySelectorAll('#modeGroup .chip').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        selectedMode = chip.getAttribute('data-mode') || 'explain';
+    });
+});
+
+document.querySelectorAll('.nav-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+        const view = tab.getAttribute('data-view');
         if (view) switchView(view);
     });
 });
 
-document.querySelectorAll('.topic-btn').forEach((btn) => {
+document.querySelectorAll('.starter-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
         const prompt = btn.getAttribute('data-prompt');
         if (!prompt) return;
         questionInput.value = prompt;
-        switchView('dashboard');
+        switchView('workbench');
         askQuestion();
     });
 });
 
 copyResponseBtn.addEventListener('click', async () => {
-    const textToCopy = lastRawAnswer || outputArea.innerText;
-    if (!textToCopy) return;
+    const text = lastRawAnswer || outputArea.innerText;
+    if (!text) return;
     try {
-        await navigator.clipboard.writeText(textToCopy);
-        copyResponseBtn.innerHTML = '<i class="fas fa-check"></i><span>Copied</span>';
-        setTimeout(() => {
-            copyResponseBtn.innerHTML = '<i class="fas fa-copy"></i><span>Copy</span>';
-        }, 1500);
+        await navigator.clipboard.writeText(text);
+        copyResponseBtn.textContent = 'Copied ✓';
+        setTimeout(() => { copyResponseBtn.textContent = 'Copy Markdown'; }, 1500);
     } catch {
-        // Clipboard permission unavailable
+        // Ignore clipboard errors
     }
 });
 
 clearHistoryBtn.addEventListener('click', () => {
     localStorage.removeItem(HISTORY_KEY);
-    updateStatsAndHistory();
+    updateHistoryUI();
 });
 
-function applyTheme(isLight) {
-    document.body.classList.toggle('light-mode', isLight);
-    themeIcon.className = isLight ? 'fas fa-moon' : 'fas fa-sun';
-    themeText.textContent = isLight ? 'Dark Mode' : 'Light Mode';
+function applyTheme(isInk) {
+    document.body.classList.toggle('ink-mode', isInk);
+    themeText.textContent = isInk ? 'Paper Mode' : 'Ink Mode';
 }
 
 themeToggleBtn.addEventListener('click', () => {
-    const nextIsLight = !document.body.classList.contains('light-mode');
-    localStorage.setItem(THEME_KEY, nextIsLight ? 'light' : 'dark');
-    applyTheme(nextIsLight);
+    const nextInk = !document.body.classList.contains('ink-mode');
+    localStorage.setItem(THEME_KEY, nextInk ? 'ink' : 'paper');
+    applyTheme(nextInk);
 });
 
-// Initialize saved theme and history on load
-applyTheme(localStorage.getItem(THEME_KEY) === 'light');
-updateStatsAndHistory();
+applyTheme(localStorage.getItem(THEME_KEY) === 'ink');
+updateHistoryUI();

@@ -10,12 +10,19 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
+const ALLOWED_LANGUAGES = new Set(['Auto', 'Java', 'C++', 'Python', 'JavaScript']);
+const ALLOWED_MODES = {
+  explain: 'Give a clear, structured explanation with intuition, clean code, and time/space complexity.',
+  'dry-run': 'Walk through a concrete example input step-by-step (dry run showing variable states), then share concise code and complexity.',
+  concise: 'Be direct and concise: give the core approach, time/space complexity, and clean implementation code without extra fluff.',
+};
+
 const SYSTEM_INSTRUCTION =
-  'You are Code Mentor AI, a helpful Data Structures, Algorithms, and Coding Instructor. ' +
-  'Explain concepts clearly and concisely, include time and space complexity written in backticks (e.g., `O(log n)` rather than LaTeX `$...$`), ' +
-  'and wrap code examples in markdown triple backticks with the language name. ' +
+  'You are a knowledgeable Data Structures, Algorithms, and Software Engineering instructor. ' +
+  'Explain concepts clearly, include time and space complexity written in backticks (e.g., `O(log n)` rather than LaTeX `$...$`), ' +
+  'and wrap code examples in markdown triple backticks with the language name (e.g. ```java). ' +
   'If the user asks something completely unrelated to programming, computer science, or software engineering, ' +
-  'politely decline and ask them to provide a coding or DSA-related question.';
+  'politely decline and ask them to enter a coding or DSA-related question.';
 
 app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -38,6 +45,12 @@ app.post('/api/ask', async (req, res) => {
     return res.status(400).json({ error: 'Question is too long (maximum 2000 characters).' });
   }
 
+  const language = ALLOWED_LANGUAGES.has(req.body?.language) ? req.body.language : 'Auto';
+  const modeKey = ALLOWED_MODES[req.body?.mode] ? req.body.mode : 'explain';
+  const modeDirective = ALLOWED_MODES[modeKey];
+  const langDirective = language === 'Auto' ? '' : `Use ${language} for code examples. `;
+
+  const promptText = `${question}\n\n[Formatting guidance: ${langDirective}${modeDirective}]`;
   const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
 
   try {
@@ -45,7 +58,7 @@ app.post('/api/ask', async (req, res) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: question }] }],
+        contents: [{ role: 'user', parts: [{ text: promptText }] }],
         systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
       }),
     });
@@ -70,5 +83,5 @@ app.post('/api/ask', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Code Mentor AI server running at http://localhost:${PORT}`);
+  console.log(`algo/desk server running at http://localhost:${PORT}`);
 });
